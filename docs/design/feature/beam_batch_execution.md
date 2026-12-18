@@ -51,13 +51,15 @@ sequenceDiagram
     E-->>F: Ordered batch result
 ```
 
+`stage` 和 `receipt` 分别指什么? 针对EngineCore, GR Scheduler和Device Worker的职责，有没有什么介绍?
+
 EngineCore reports an admission error to the caller if the batch fails
 validation. After admission, a receipt can arrive while the next stage is
 being issued; see the [dispatch timeline](async_scheduling.md#cuda-dispatch-timeline).
 
 ### Scheduling and resource ownership
 
-Consider two prompts, three generated tokens and four retained beams per
+Consider 2 prompts, 3 generated tokens and 4 retained beams per
 prompt.
 
 | Stage | Native scheduler | Device worker |
@@ -89,7 +91,7 @@ prompt, Trie 0 and three generated tokens. Beam width, candidate width and
 `num_return_sequences` must all be four. MLU rejects `dynamic_beam_widths`
 and `per_parent_beam_widths` in this profile.
 
-Requests and results use wire protocol version 2. Multiprocess clients send
+Requests and results use wire protocol version 2(***这是个什么协议？***). Multiprocess clients send
 `GRRequestType.SUBMIT_GR_SESSION` (byte `0x0a`). GR checks for collisions with
 native request bytes at startup and leaves the vLLM enum unchanged.
 In-process clients invoke the core handler directly. Both

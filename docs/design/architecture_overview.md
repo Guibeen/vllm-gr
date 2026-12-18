@@ -10,11 +10,11 @@ limits which tokens may extend each partial ID.
 
 Blue marks components imported from vLLM, yellow marks native components
 patched by GR, and pink marks components added by GR. The vLLM general plugin
-entry point installs the runtime hooks in each process that needs them.
+entry point installs the runtime hooks(***What is runtime hook?***) in each process that needs them.（***是给每个process安装需要的hooks吗？***）
 
 vLLM-GR ships as an open-source subproject. It extends vLLM's scheduler, model
 execution, KV cache, parallelism and quantization instead of replacing them.
-The serving goal is lower end-to-end latency, SLA compliance and higher
+The serving goal is lower end-to-end latency, SLA compliance（***含义是？***） and higher
 effective throughput.
 
 ## How a OneRec request runs
@@ -23,7 +23,7 @@ The offline library, HTTP and gRPC accept Beam requests.
 
 | Entry point | Submission unit |
 | --- | --- |
-| `GRLLM.beam_search()` | One logical Beam batch. |
+| `GRLLM.beam_search()` | One logical Beam batch. (***Beam batch是什么？***) |
 | HTTP `POST /v1/completions` with `use_beam_search` | One Beam batch for eligible non-streaming prompt lists. A listed batch can fall back to per-prompt sessions only if the list also allows 1. |
 | gRPC `VllmEngine.GenerateBatch` | One logical Beam batch. |
 
@@ -32,27 +32,27 @@ All three entrypoints require the original prompt count to appear in
 This applies to all backends and graph modes before dispatch.
 
 A batch may contain several prompts. Each prompt keeps its own candidate
-history and result.
+history and result. ***参考*** [*single OneReC prompt example*](../../tests/resources/single_one_rec_prompt.txt).
 
 ![Request flow: the frontend submits one batch, EngineCore schedules Prefill and Decode stages, the worker returns receipts, and EngineCore delivers one ordered result after release.](../assets/request_flow.svg)
 
 1. **Admission.** EngineCore validates the batch before admitting its members.
-   The native scheduler accounts for prompt tokens and allocates paged KV
-   blocks for the prompt and the reserved Decode positions. GR associates the
+   The native scheduler counts prompt tokens and allocates paged KV
+   blocks for the prompt and the reserved Decode positions. GR scheduler associates the
    native requests with a Beam session and adds session and stage metadata to
-   the scheduled work.
+   the scheduled work（***这个又是啥？***）.
 2. **Prefill and Decode.** The worker runs the prompt forward and selects the
    first token for each retained beam. At each Decode step it scores
    continuations, applies catalog constraints when enabled, and retains the
    winning beams. Each winner inherits its parent's history and KV state. The
-   frontend submits the batch once and waits for the terminal result.
+   frontend submits the batch once and waits for the terminal results.
 3. **Completion and cancellation.** EngineCore tracks outstanding dispatches.
    It publishes a successful result after confirming that the session's worker
    resources have been released. An in-flight cancellation also drains
    outstanding work before another session can reuse those resources.
 
-See [Beam batch execution](feature/beam_batch_execution.md) for the request
-and result contracts and [asynchronous scheduling](feature/async_scheduling.md)
+See [Beam batch execution](feature/beam_batch_execution.md) for the
+request/result contracts and [asynchronous scheduling](feature/async_scheduling.md)
 for ownership, dispatch and retirement ordering.
 
 ## Key techniques
@@ -75,7 +75,7 @@ for ownership, dispatch and retirement ordering.
 | GR worker extensions | Maintain per-beam state, select and reorder candidates, and coordinate the worker resources used across Prefill and Decode. |
 | GR update sidecar | Coordinates checkpoint and catalog updates across serving instances through management requests. |
 
-The split matters during Decode. The scheduler advances a logical request by
+The split(***什么是split?***) matters during Decode. The scheduler advances a logical request by
 one token while the worker evaluates multiple beam rows for that request. The
 [constraint table](module/constraint_tables.md) determines which continuations
 are legal. The [Beam state design](module/beam_state.md) explains how the CUDA
